@@ -52,7 +52,7 @@ Preview the PDF layout locally at `/api/dev/proposal-pdf` (404 in production).
 
 ### Setup checklist
 
-1. Run `supabase/migrations/0001_chanium_quotes_waitlist.sql` on the Supabase project. It is shared with other apps, so everything is prefixed: tables `chanium_quotes` and `chanium_waitlist`, bucket `chanium_proposals` (names live in `lib/supabase.ts`).
+1. Run `supabase/migrations/20261128000000_chanium_quotes_waitlist.sql` in the Supabase SQL editor (not `supabase db push`: the project and its migration history are shared with other apps). Everything is prefixed: tables `chanium_quotes` and `chanium_waitlist`, bucket `chanium_proposals` (names live in `lib/supabase.ts`).
 2. Verify the sending domain in Resend and set `QUOTE_FROM_EMAIL`.
 3. Set every variable in `.env.example` on Vercel (Production + Preview).
 4. Optional: create an Upstash Redis database for cross-instance rate limiting.

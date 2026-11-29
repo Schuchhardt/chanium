@@ -1,8 +1,9 @@
 -- Chanium: quote chat + AI Employee waitlist.
 -- The Supabase project is shared with other apps, so every table, index and bucket is prefixed chanium_.
--- Apply with `supabase db push` or paste into the SQL editor.
-
-create extension if not exists pgcrypto;
+-- Apply by pasting into the SQL editor (or psql). Avoid `supabase db push` from this repo: the
+-- migration history is shared too, and this repo doesn't hold the other apps' migrations.
+-- Only creates chanium_* objects; never drops or alters anything else. gen_random_uuid() is
+-- built into Postgres 13+, so no extension is needed.
 
 create table if not exists public.chanium_quotes (
   id uuid primary key default gen_random_uuid(),
@@ -18,7 +19,7 @@ create table if not exists public.chanium_quotes (
   contact jsonb not null,                               -- name, company, email, phone, state, source
   recommended_package text,
   proposal_md text,
-  proposal_pdf_url text,                                -- storage path in bucket "proposals"
+  proposal_pdf_url text,                                -- storage path in bucket "chanium_proposals"
   internal_brief_md text,
   employee_slug text,
   status text not null default 'new'
