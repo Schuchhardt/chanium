@@ -1,4 +1,3 @@
-import "server-only";
 import { Resend } from "resend";
 import { site } from "@/content/site";
 import { env } from "../env";

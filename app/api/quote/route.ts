@@ -2,11 +2,8 @@ import { after, NextResponse } from "next/server";
 import { quoteCopy } from "@/content/quote";
 import { runChatTurn, type ChatTurn } from "@/lib/quote/chat";
 import { chatRequestSchema, quoteDataSchema, type ChatRequest } from "@/lib/quote/schema";
-import { insertQuote, runQuotePipeline } from "@/lib/quote/pipeline";
+import { insertQuote, runQuotePipelineById, startBackgroundPipeline } from "@/lib/quote/pipeline";
 import { clientIp, rateLimiter } from "@/lib/rate-limit";
-
-// The proposal pipeline runs in `after()`, within this function's lifetime.
-export const maxDuration = 300;
 
 // A full conversation is ~15 turns; this leaves room for questions without inviting abuse.
 const limit = rateLimiter("quote-chat", 60, 60 * 60);
@@ -105,6 +102,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: quoteCopy.error }, { status: 500 });
   }
 
-  after(() => runQuotePipeline(id, quote.data));
+  // The proposal takes longer than a Netlify function may run, so a background function does it.
+  if (!(await startBackgroundPipeline(new URL(req.url).origin, id))) {
+    after(() => runQuotePipelineById(id, quote.data));
+  }
   return NextResponse.json({ reply: turn.reply, quick_replies: turn.quick_replies, quoteId: id, submitted: true });
 }

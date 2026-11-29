@@ -1,6 +1,6 @@
 # chanium.com
 
-AI operations for real estate teams — fixed scope, fixed price, fixed date. Next.js 16 (App Router), Tailwind v4, deployed on Vercel.
+AI operations for real estate teams — fixed scope, fixed price, fixed date. Next.js 16 (App Router), Tailwind v4, deployed on Netlify.
 
 ## Getting started
 
@@ -40,7 +40,7 @@ Adding a segment, AI Employee, package, case study or playbook is a data change:
 
 `/quote` is a chat (`components/quote/QuoteChat.tsx`). The site shows no prices; every "Ask for a price" button lands here (`?ask=<package>`, `?employee=`, `?segment=` seed the context). Each turn `POST /api/quote` sends the conversation to Claude (`lib/quote/chat.ts`, `claude-opus-5-5` at low effort, structured output), which returns the reply, 2–6 quick-reply buttons and everything learned so far. Visitors can tap a suggestion or type freely. Claude answers price questions with the "from" prices in `content/packages.ts`.
 
-When the visitor confirms, the route validates the lead, inserts it into Supabase `chanium_quotes` (with the transcript) and then, in `after()`:
+When the visitor confirms, the route validates the lead, inserts it into Supabase `chanium_quotes` (with the transcript) and hands the quote id to the Netlify Background Function `netlify/functions/quote-pipeline-background.mts` (15-minute limit; regular functions are cut off far sooner). The function claims the row once through `pipeline_started_at`, so a retry or a stray call to its public URL never sends a second proposal. Under `next dev`, where that function doesn't exist, the same pipeline runs in `after()`. The pipeline:
 
 1. Claude (`claude-opus-5-5`, structured output) writes the proposal and an internal build brief from the answers, the transcript and the packages/pricing in `content/`.
 2. The proposal is rendered to PDF (`@react-pdf/renderer`) and uploaded to the private `chanium_proposals` bucket.
@@ -54,7 +54,7 @@ Preview the PDF layout locally at `/api/dev/proposal-pdf` (404 in production).
 
 1. Run `supabase/migrations/20261128000000_chanium_quotes_waitlist.sql` in the Supabase SQL editor (not `supabase db push`: the project and its migration history are shared with other apps). Everything is prefixed: tables `chanium_quotes` and `chanium_waitlist`, bucket `chanium_proposals` (names live in `lib/supabase.ts`).
 2. Verify the sending domain in Resend and set `QUOTE_FROM_EMAIL`.
-3. Set every variable in `.env.example` on Vercel (Production + Preview).
+3. Set every variable in `.env.example` in Netlify (Site configuration → Environment variables), for Production and Deploy Previews, with the Functions scope.
 4. Optional: create an Upstash Redis database for cross-instance rate limiting.
 5. Submit a real quote from a phone and confirm the PDF and internal brief arrive within 5 minutes.
 
@@ -75,5 +75,5 @@ Stills (GPT Image 2.5) and films (Seedance 2.5, image-to-video, re-encoded to H.
 
 ```bash
 pnpm media:pull                 # downloads everything into public/media
-NEXT_PUBLIC_MEDIA_LOCAL=1       # set on Vercel / .env.local
+NEXT_PUBLIC_MEDIA_LOCAL=1       # set in Netlify / .env.local
 ```

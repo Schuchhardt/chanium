@@ -1,4 +1,3 @@
-import "server-only";
 import { packages } from "@/content/packages";
 import { employees } from "@/content/employees";
 

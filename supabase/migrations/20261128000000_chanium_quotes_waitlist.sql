@@ -26,6 +26,7 @@ create table if not exists public.chanium_quotes (
     check (status in ('new', 'proposal_sent', 'call_booked', 'accepted', 'lost')),
   needs_attention boolean not null default false,
   pipeline_error text,
+  pipeline_started_at timestamptz,                      -- set once by whoever runs the proposal pipeline
   utm jsonb not null default '{}'::jsonb,
   transcript text not null default ''                  -- the chat that produced the quote
 );

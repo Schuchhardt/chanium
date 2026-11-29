@@ -19,7 +19,7 @@ export const privacy: LegalDoc = {
       body: [
         "When you request a quote we collect the answers you give in the form — your business type, tools, what you want to automate, scale, timing, budget band — and your contact details: name, company, email, optional phone, state and how you heard about us.",
         "When you join an AI Employee waitlist we collect your email and the role you're interested in.",
-        "We record the campaign parameters (utm_*) and referring site of your first visit in a first-party cookie so we know which channels bring people to us, and we use Vercel Analytics for aggregate, cookieless page analytics.",
+        "We record the campaign parameters (utm_*) and referring site of your first visit in a first-party cookie so we know which channels bring people to us.",
       ],
     },
     {
@@ -31,7 +31,7 @@ export const privacy: LegalDoc = {
     {
       heading: "Who processes it",
       body: [
-        "Supabase (database and file storage), Resend (email delivery), Anthropic (drafting your proposal from your answers), Vercel (hosting and analytics) and, if configured, Slack (internal notifications). Each processes data only to provide its service to us.",
+        "Supabase (database and file storage), Resend (email delivery), Anthropic (drafting your proposal from your answers), Netlify (hosting) and, if configured, Slack (internal notifications). Each processes data only to provide its service to us.",
       ],
     },
     {
