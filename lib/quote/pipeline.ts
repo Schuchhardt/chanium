@@ -65,6 +65,8 @@ export async function runQuotePipelineById(id: string, fallback?: Clean) {
   const db = supabaseAdmin();
   if (!db) {
     if (fallback) await runQuotePipeline(id, fallback);
+    // In the background function there is no fallback: missing env vars would otherwise fail silently.
+    else console.error(`[quote ${id}] Supabase is not configured here; check the env vars have the Functions scope`);
     return;
   }
   const { data: row, error } = await db
