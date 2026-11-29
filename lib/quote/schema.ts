@@ -6,15 +6,34 @@ const ids = <T extends { id: string }>(opts: T[]) => opts.map((o) => o.id) as [s
 const count = z.coerce.number().int().min(0).max(1_000_000);
 
 export const MAX_CHAT_MESSAGES = 40;
+/** Longest message the visitor can send; keeps a pasted wall of text from inflating every turn. */
+export const MAX_MESSAGE_CHARS = 1000;
+/** Messages a visitor can send before the chat asks for their email to continue. */
+export const MAX_TURNS_WITHOUT_EMAIL = 5;
+
+const EMAIL_RE = /[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}/i;
+
+type ChatMessage = { role: "user" | "assistant"; content: string };
+
+export const userTurns = (messages: ChatMessage[]) => messages.filter((m) => m.role === "user").length;
+export const sharedEmail = (messages: ChatMessage[]) => messages.some((m) => m.role === "user" && EMAIL_RE.test(m.content));
+export const looksLikeEmail = (text: string) => EMAIL_RE.test(text);
+
+/** True once the visitor used their free messages without leaving an email. */
+export const needsEmail = (messages: ChatMessage[]) =>
+  userTurns(messages) >= MAX_TURNS_WITHOUT_EMAIL && !sharedEmail(messages);
 
 /** One turn of the /quote chat, as the browser sends it to /api/quote. */
 export const chatRequestSchema = z.object({
   messages: z
     .array(
-      z.object({
-        role: z.enum(["user", "assistant"]),
-        content: z.string().trim().min(1).max(2000),
-      }),
+      z
+        .object({
+          role: z.enum(["user", "assistant"]),
+          // Assistant replies come back from the server, so only the visitor's side gets the tight cap.
+          content: z.string().trim().min(1).max(2000),
+        })
+        .refine((m) => m.role === "assistant" || m.content.length <= MAX_MESSAGE_CHARS, "Message too long"),
     )
     .min(1)
     .max(MAX_CHAT_MESSAGES)
@@ -26,6 +45,10 @@ export const chatRequestSchema = z.object({
   /** Package slug when the visitor arrived from a "Ask for a price" button. */
   ask: z.string().max(60).optional(),
   utm: z.record(z.string(), z.string().max(300)).optional(),
+  /** Cloudflare Turnstile token, sent until the server hands back a pass. */
+  turnstile: z.string().max(4096).optional(),
+  /** Signed pass from an earlier turn: proof this browser already passed Turnstile. */
+  pass: z.string().max(200).optional(),
   /** Honeypot: real users never see or fill this. */
   website: z.string().max(0).optional(),
 });

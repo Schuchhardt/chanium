@@ -1,10 +1,11 @@
 # Build command, publish dir and the Next.js plugin are set in the Netlify UI.
 
 [build.environment]
-  # Netlify fails the build when an env var's value shows up in the output. These four are public
-  # by design (site URL, Supabase project URL, the hello@ addresses on every page), so skip them.
+  # Netlify fails the build when an env var's value shows up in the output. These are public
+  # by design (site URL, Supabase project URL, the hello@ addresses on every page, the Turnstile
+  # site key), so skip them.
   # Real secrets (service role key, API keys, Slack webhook) are still scanned.
-  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SITE_URL,NEXT_PUBLIC_SUPABASE_URL,INTERNAL_NOTIFY_EMAIL,QUOTE_FROM_EMAIL"
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SITE_URL,NEXT_PUBLIC_SUPABASE_URL,INTERNAL_NOTIFY_EMAIL,QUOTE_FROM_EMAIL,NEXT_PUBLIC_TURNSTILE_SITE_KEY"
 
 [functions."quote-pipeline-background"]
   # pdfkit (used by @react-pdf/renderer for the proposal PDF) loads its standard fonts with a

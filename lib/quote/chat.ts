@@ -16,8 +16,11 @@ import {
 } from "@/content/quote";
 import { env } from "../env";
 import { EMPLOYEES_PROMPT, PACKAGES_PROMPT } from "./catalog";
-import { MODEL } from "./proposal";
-import type { ChatRequest } from "./schema";
+import { MAX_TURNS_WITHOUT_EMAIL, sharedEmail, userTurns, type ChatRequest } from "./schema";
+
+// The chat is the high-volume, public-facing call, so it runs on the cheapest model. The one
+// proposal per qualified lead (lib/quote/proposal.ts) stays on Opus.
+const CHAT_MODEL = "claude-haiku-5-5";
 
 const enumOf = <T extends { id: string }>(opts: T[]) => z.enum(opts.map((o) => o.id) as [string, ...string[]]);
 
@@ -105,6 +108,14 @@ function contextNote(req: ChatRequest) {
   if (pkg) lines.push(`They clicked "Ask for a price" on the "${pkg.name}" package.`);
   if (req.segment) lines.push(`They came from the ${quoteSegments.find((s) => s.id === req.segment)?.label} page.`);
   if (req.quoteId) lines.push("Their proposal has already been requested in this conversation: keep answering, never set submit again.");
+  if (!sharedEmail(req.messages)) {
+    const left = MAX_TURNS_WITHOUT_EMAIL - userTurns(req.messages);
+    if (left <= 2) {
+      lines.push(
+        `The chat closes after ${MAX_TURNS_WITHOUT_EMAIL} visitor messages without an email, and they have ${left} left after this one. In this reply, briefly answer and ask for their email so you can send the price in writing and keep helping.`,
+      );
+    }
+  }
   return lines.join(" ");
 }
 
@@ -113,12 +124,11 @@ export async function runChatTurn(req: ChatRequest): Promise<ChatTurn> {
   const client = new Anthropic({ apiKey: env.anthropicKey, timeout: 60_000 });
 
   const response = await client.beta.messages.parse({
-    model: MODEL,
-    max_tokens: 8000,
-    // Server-side fallback: if a safety classifier declines, the API retries on a fallback model.
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    // Chat is latency-sensitive and each turn is simple: low effort keeps replies quick.
+    model: CHAT_MODEL,
+    // Replies are 1–3 sentences plus the lead JSON; the cap bounds what a hostile turn can cost
+    // while leaving room for low-effort thinking. Haiku has no server-side refusal fallback.
+    max_tokens: 2000,
+    // Chat is latency-sensitive and each turn is simple: low effort keeps replies quick and cheap.
     output_config: { effort: "low", format: betaZodOutputFormat(chatTurnSchema) },
     system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
     messages: [

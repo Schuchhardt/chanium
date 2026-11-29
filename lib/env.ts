@@ -11,4 +11,6 @@ export const env = {
   slackWebhook: process.env.SLACK_WEBHOOK_URL,
   upstashUrl: process.env.UPSTASH_REDIS_REST_URL,
   upstashToken: process.env.UPSTASH_REDIS_REST_TOKEN,
+  /** Cloudflare Turnstile on the quote chat; off when unset (local dev). Needs NEXT_PUBLIC_TURNSTILE_SITE_KEY too. */
+  turnstileSecret: process.env.TURNSTILE_SECRET_KEY,
 };

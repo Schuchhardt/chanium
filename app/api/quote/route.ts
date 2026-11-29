@@ -1,12 +1,15 @@
 import { after, NextResponse } from "next/server";
 import { quoteCopy } from "@/content/quote";
 import { runChatTurn, type ChatTurn } from "@/lib/quote/chat";
-import { chatRequestSchema, quoteDataSchema, type ChatRequest } from "@/lib/quote/schema";
+import { chatRequestSchema, needsEmail, quoteDataSchema, sharedEmail, type ChatRequest } from "@/lib/quote/schema";
+import { checkPass, issuePass, turnstileEnabled, verifyTurnstile } from "@/lib/quote/turnstile";
 import { insertQuote, runQuotePipelineById, startBackgroundPipeline } from "@/lib/quote/pipeline";
 import { clientIp, rateLimiter } from "@/lib/rate-limit";
 
 // A full conversation is ~15 turns; this leaves room for questions without inviting abuse.
-const limit = rateLimiter("quote-chat", 60, 60 * 60);
+const limit = rateLimiter("quote-chat", 40, 60 * 60);
+// Site-wide ceiling on model calls per day: a backstop if bots rotate IPs past everything else.
+const dailyBudget = rateLimiter("quote-chat-daily", 2000, 24 * 60 * 60);
 
 const FIELD_NAMES: Record<string, string> = {
   segment: "what kind of business you run",
@@ -51,7 +54,8 @@ function toQuote(req: ChatRequest, turn: ChatTurn) {
 }
 
 export async function POST(req: Request) {
-  const { success } = await limit(clientIp(req));
+  const ip = clientIp(req);
+  const { success } = await limit(ip);
   if (!success) return NextResponse.json({ error: quoteCopy.rateLimited }, { status: 429 });
 
   let body: unknown;
@@ -70,16 +74,37 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   const chat = parsed.data;
 
+  // Every check below runs before the model is called, so a rejected turn costs no tokens.
+
+  // Five messages without an email and the chat only accepts one that contains it.
+  if (needsEmail(chat.messages.slice(0, -1)) && !sharedEmail(chat.messages)) {
+    return NextResponse.json({ error: quoteCopy.emailGate, needsEmail: true }, { status: 403 });
+  }
+
+  // Bot check: one Turnstile challenge per conversation, then a signed pass for the rest of it.
+  let pass: string | undefined;
+  if (turnstileEnabled() && !checkPass(chat.pass)) {
+    if (!(await verifyTurnstile(chat.turnstile, ip))) {
+      return NextResponse.json({ error: quoteCopy.botCheck, challenge: true }, { status: 403 });
+    }
+    pass = issuePass();
+  }
+
+  if (!(await dailyBudget("all")).success) {
+    console.error("[quote chat] daily model-call budget reached");
+    return NextResponse.json({ error: quoteCopy.busy }, { status: 503 });
+  }
+
   let turn: ChatTurn;
   try {
     turn = await runChatTurn(chat);
   } catch (err) {
     console.error("[quote chat]", err);
-    return NextResponse.json({ error: quoteCopy.error }, { status: 502 });
+    return NextResponse.json({ error: quoteCopy.error, pass }, { status: 502 });
   }
 
   if (!turn.submit || chat.quoteId) {
-    return NextResponse.json({ reply: turn.reply, quick_replies: turn.quick_replies, quoteId: chat.quoteId });
+    return NextResponse.json({ reply: turn.reply, quick_replies: turn.quick_replies, quoteId: chat.quoteId, pass });
   }
 
   const quote = toQuote(chat, turn);
@@ -91,6 +116,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       reply: `Almost there — before I send your proposal I still need ${missing.join(", ") || "a couple of details"}.`,
       quick_replies: [],
+      pass,
     });
   }
 
@@ -99,12 +125,12 @@ export async function POST(req: Request) {
     await insertQuote(id, quote.data);
   } catch (err) {
     console.error(`[quote ${id}]`, err);
-    return NextResponse.json({ error: quoteCopy.error }, { status: 500 });
+    return NextResponse.json({ error: quoteCopy.error, pass }, { status: 500 });
   }
 
   // The proposal takes longer than a Netlify function may run, so a background function does it.
   if (!(await startBackgroundPipeline(new URL(req.url).origin, id))) {
     after(() => runQuotePipelineById(id, quote.data));
   }
-  return NextResponse.json({ reply: turn.reply, quick_replies: turn.quick_replies, quoteId: id, submitted: true });
+  return NextResponse.json({ reply: turn.reply, quick_replies: turn.quick_replies, quoteId: id, submitted: true, pass });
 }

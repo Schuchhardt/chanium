@@ -118,4 +118,11 @@ export const quoteCopy = {
   error: "Something went wrong on our side. Try again, or email hello@chanium.com.",
   rateLimited: "That's a lot of messages in a short time. Give it a minute, or email hello@chanium.com.",
   submitted: "Proposal requested — check your inbox in a few minutes.",
+  /** Shown once the free messages are used without an email; the input then only takes an email. */
+  emailGate: "To keep chatting, leave your email — it's also where your written price goes.",
+  emailPlaceholder: "you@company.com",
+  emailInvalid: "That doesn't look like an email address.",
+  botCheck: "We couldn't verify you're human. Refresh the page and try again, or email hello@chanium.com.",
+  verifying: "Verifying your browser…",
+  busy: "We're getting a lot of requests right now. Email hello@chanium.com and we'll reply today.",
 };
