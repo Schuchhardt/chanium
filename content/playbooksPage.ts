@@ -13,7 +13,7 @@ export const playbooksPage = {
   endCta: {
     heading: "Or let us build it.",
     body: "Fixed scope, fixed price, fixed date — and you own all of the code.",
-    quote: "Get a fixed quote",
+    quote: "Ask for a price",
   },
   sidebarHeading: "The AI Employee for this job",
   rss: { title: "Chanium Playbooks", description: "Real estate automations, step by step." },

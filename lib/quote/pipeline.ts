@@ -1,5 +1,6 @@
-import "server-only";
-import { supabaseAdmin, PROPOSALS_BUCKET } from "../supabase";
+// No `import "server-only"` here or in the modules below: the Netlify Background Function bundles
+// this file outside Next.js, where that package throws. Keep it out of client components.
+import { supabaseAdmin, PROPOSALS_BUCKET, TABLES } from "../supabase";
 import { env } from "../env";
 import { generateProposal, packageName } from "./proposal";
 import { renderProposalPdf } from "./pdf";
@@ -9,7 +10,7 @@ import type { QuoteData as Clean } from "./schema";
 export async function insertQuote(id: string, q: Clean) {
   const db = supabaseAdmin();
   if (!db) return;
-  const { error } = await db.from("quotes").insert({
+  const { error } = await db.from(TABLES.quotes).insert({
     id,
     segment: q.segment,
     stack: q.stack,
@@ -22,6 +23,7 @@ export async function insertQuote(id: string, q: Clean) {
     contact: q.contact,
     employee_slug: q.employee ?? null,
     utm: q.utm ?? {},
+    transcript: q.transcript,
     status: "new",
   });
   if (error) throw new Error(`Supabase insert: ${error.message}`);
@@ -30,8 +32,68 @@ export async function insertQuote(id: string, q: Clean) {
 async function updateQuote(id: string, patch: Record<string, unknown>) {
   const db = supabaseAdmin();
   if (!db) return;
-  const { error } = await db.from("quotes").update(patch).eq("id", id);
+  const { error } = await db.from(TABLES.quotes).update(patch).eq("id", id);
   if (error) console.error(`[quote ${id}] update failed: ${error.message}`);
+}
+
+const BACKGROUND_FUNCTION = "/.netlify/functions/quote-pipeline-background";
+
+/**
+ * Hands the pipeline to the Netlify Background Function, which can run for 15 minutes; a regular
+ * function would be cut off mid-proposal. Returns false when the function isn't there (`next dev`).
+ */
+export async function startBackgroundPipeline(origin: string, id: string) {
+  try {
+    const res = await fetch(new URL(BACKGROUND_FUNCTION, origin), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id }),
+      signal: AbortSignal.timeout(5000),
+    });
+    return res.status === 202;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Claims the quote row and runs the pipeline on it. Only the first caller for an id gets the row,
+ * so retries and calls to the background function's public URL never send a second proposal.
+ * Without Supabase (local dev) there is no row, so `fallback` is used directly.
+ */
+export async function runQuotePipelineById(id: string, fallback?: Clean) {
+  const db = supabaseAdmin();
+  if (!db) {
+    if (fallback) await runQuotePipeline(id, fallback);
+    return;
+  }
+  const { data: row, error } = await db
+    .from(TABLES.quotes)
+    .update({ pipeline_started_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("pipeline_started_at", null)
+    .select()
+    .maybeSingle();
+  if (error) {
+    console.error(`[quote ${id}] claim failed: ${error.message}`);
+    return;
+  }
+  if (!row) return; // unknown id, or already claimed
+
+  await runQuotePipeline(id, {
+    segment: row.segment,
+    stack: row.stack,
+    stack_other: row.stack_other,
+    automations: row.automations,
+    automations_other: row.automations_other,
+    scale: row.scale,
+    urgency: row.urgency,
+    budget_band: row.budget_band,
+    contact: row.contact,
+    employee: row.employee_slug ?? undefined,
+    utm: row.utm,
+    transcript: row.transcript,
+  });
 }
 
 function rowLink(id: string) {
@@ -41,7 +103,7 @@ function rowLink(id: string) {
 }
 
 /**
- * Runs after the 200 response (via next/server `after`): Claude proposal → PDF → storage →
+ * Runs after the 200 response (in the background function, or `after()` locally): Claude proposal → PDF → storage →
  * prospect email → internal brief. Any failure in the AI half still gets the prospect a
  * "within 24 hours" email and flags the row for a human.
  */
@@ -87,12 +149,12 @@ export async function runQuotePipeline(id: string, q: Clean) {
       status: "proposal_sent",
     });
 
-    const summary = `${contact.company} (${contact.state}) · ${q.segment} · ${name} · $${proposal.price_usd.toLocaleString("en-US")} / ${proposal.timeline_weeks} wks · budget ${q.budget_band} · start ${q.urgency}`;
+    const summary = `${contact.company}${contact.state ? ` (${contact.state})` : ""} · ${q.segment} · ${name} · $${proposal.price_usd.toLocaleString("en-US")} / ${proposal.timeline_weeks} wks · budget ${q.budget_band} · start ${q.urgency}`;
     await Promise.allSettled([
       sendInternalEmail({
         subject: `New quote: ${contact.company} — ${name}`,
         rowLink: rowLink(id),
-        markdown: `${summary}\nContact: ${contact.name} <${contact.email}> ${contact.phone}\nSource: ${contact.source}\nUTM: ${JSON.stringify(q.utm ?? {})}\n\n# Internal brief\n\n${proposal.internal_brief_md}\n\n# Proposal sent\n\n${proposal.proposal_md}`,
+        markdown: `${summary}\nContact: ${contact.name} <${contact.email}> ${contact.phone}\nSource: ${contact.source}\nUTM: ${JSON.stringify(q.utm ?? {})}\n\n# Internal brief\n\n${proposal.internal_brief_md}\n\n# Proposal sent\n\n${proposal.proposal_md}\n\n# Chat transcript\n\n${q.transcript}`,
       }),
       postSlack(`:house: New quote — ${summary} (${Math.round((Date.now() - started) / 1000)}s to proposal)`),
     ]);

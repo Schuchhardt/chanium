@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { cases, getCase } from "@/content/cases";
 import { getSegment } from "@/content/segments";
 import { home } from "@/content/home";
-import { ButtonLink, Chip, Container, Eyebrow, H1, Photo, Section } from "@/components/ui";
+import { ButtonLink, Container, Eyebrow, H1, Photo, Section, ToolChip } from "@/components/ui";
 import { FinalCta } from "@/components/sections/Blocks";
 import { JsonLd } from "@/components/JsonLd";
 import { pageMetadata, absoluteUrl } from "@/lib/seo";
@@ -47,7 +47,7 @@ export default async function CaseStudyPage({ params }: PageProps<"/case-studies
           <ul className="mt-8 flex flex-wrap gap-2" aria-label="Stack">
             {study.stack.map((tool) => (
               <li key={tool}>
-                <Chip>{tool}</Chip>
+                <ToolChip name={tool} />
               </li>
             ))}
           </ul>

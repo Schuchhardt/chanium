@@ -9,11 +9,10 @@ export const packagesPage = {
   h1: "Fixed scope. Fixed price. Fixed date.",
   subline:
     "Every build has a written scope, a price that doesn't move and a delivery date we put our money on. Pick the outcome; we'll confirm the details on one call.",
-  cardCta: { label: "Get a quote", href: "/quote" },
   faq: [
     {
-      q: "What does \"from\" mean in the price?",
-      a: "It is the price for the standard scope listed on the card. Your written proposal confirms the exact number before anything starts — after that, it doesn't change.",
+      q: "How much does a build cost?",
+      a: "It depends on your tools and scope, so we don't list one number. Ask our assistant on the quote page — it gives you a price range in a minute and emails you a written, fixed-price proposal. Once you sign, the price doesn't change.",
     },
     {
       q: "What happens if you miss the date?",

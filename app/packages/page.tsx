@@ -8,8 +8,6 @@ import { pageMetadata, absoluteUrl } from "@/lib/seo";
 
 export const metadata = pageMetadata({ ...packagesPage.seo, path: "/packages" });
 
-const priceNumber = (price: string) => Number(price.replace(/[^0-9–-]/g, "").split(/[–-]/)[0]) || undefined;
-
 export default function PackagesPage() {
   return (
     <>
@@ -25,9 +23,7 @@ export default function PackagesPage() {
             areaServed: "US",
             offers: {
               "@type": "Offer",
-              priceCurrency: "USD",
-              price: priceNumber(pkg.price),
-              description: `${pkg.price} · ${pkg.timeline}`,
+              description: `Fixed price · ${pkg.timeline}`,
               url: absoluteUrl("/quote"),
             },
           }}
@@ -43,7 +39,7 @@ export default function PackagesPage() {
         <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {listedPackages.map((pkg) => (
             <li key={pkg.slug}>
-              <PackageCard pkg={pkg} cta={packagesPage.cardCta} headingLevel="h2" />
+              <PackageCard pkg={pkg} headingLevel="h2" />
             </li>
           ))}
         </ul>

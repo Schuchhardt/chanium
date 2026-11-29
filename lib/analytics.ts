@@ -1,14 +1,10 @@
-"use client";
-
-import { track as vercelTrack } from "@vercel/analytics";
-
 /**
- * Thin event layer over Vercel Analytics. Every custom event goes through here so the names
- * stay consistent and can be re-pointed to another provider in one place.
+ * Event layer for custom analytics. There is no provider wired up right now (the site runs on
+ * Netlify, where Vercel Analytics doesn't work), so track() is a no-op. Every event still goes
+ * through here so a provider can be plugged in at one place without touching the callers.
  */
 export type EventName =
   | "quote_started"
-  | `quote_step_${number}`
   | "quote_submitted"
   | "quote_cta_clicked"
   | "waitlist_joined"
@@ -16,10 +12,5 @@ export type EventName =
 
 type Props = Record<string, string | number | boolean | null>;
 
-export function track(name: EventName, props?: Props) {
-  try {
-    vercelTrack(name, props);
-  } catch {
-    // Analytics must never break the page.
-  }
-}
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function track(name: EventName, props?: Props) {}

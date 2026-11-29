@@ -17,7 +17,7 @@ export function CtaBlock({
   slug?: string;
 }) {
   const href = kind === "waitlist" && employee ? `/ai-employees/${employee}#waitlist` : employee ? `/quote?employee=${employee}` : "/quote";
-  const text = label ?? (kind === "waitlist" ? "Join the self-serve waitlist" : "Get a fixed quote");
+  const text = label ?? (kind === "waitlist" ? "Join the self-serve waitlist" : "Ask for a price");
   return (
     <div className="not-prose my-8 flex flex-col gap-4 rounded-[12px] border border-accent/40 bg-accent-tint p-5 sm:flex-row sm:items-center sm:justify-between">
       <p className="m-0 font-medium text-title">

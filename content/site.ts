@@ -12,8 +12,8 @@ export const site = {
     short: "Delivered on the agreed date or 20% back. You own 100% of the code.",
     full: "Delivered on the agreed date or 20% back. 30 days of post-launch support included. You own 100% of the code.",
   },
-  primaryCta: { label: "Get a quote", href: "/quote" } satisfies Cta,
-  stickyCta: { label: "Get a fixed quote", href: "/quote" } satisfies Cta,
+  primaryCta: { label: "Ask for a price", href: "/quote" } satisfies Cta,
+  stickyCta: { label: "Ask for a price", href: "/quote" } satisfies Cta,
 };
 
 export const nav: Cta[] = [
@@ -44,7 +44,7 @@ export const footer = {
       links: [
         { label: "AI Employees", href: "/ai-employees" },
         { label: "Packages", href: "/packages" },
-        { label: "Get a quote", href: "/quote" },
+        { label: "Ask for a price", href: "/quote" },
       ],
     },
     {

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { findTool } from "@/content/integrations";
 import { getStill, type StillKey } from "@/content/media";
 import { cx } from "@/lib/cx";
 import { Reveal, SplitText } from "./motion";
@@ -94,7 +95,7 @@ type ButtonVariant = "primary" | "secondary" | "ghost" | "light";
 const buttonStyles: Record<ButtonVariant, string> = {
   primary: "bg-accent-solid text-accent-fg hover:bg-accent-hover",
   secondary: "border border-line-strong text-title hover:border-title",
-  light: "border border-white/40 bg-white/10 text-white backdrop-blur-md hover:bg-white hover:text-[#141414]",
+  light: "border border-white/40 bg-white/10 text-white backdrop-blur-md hover:bg-white hover:text-deep",
   ghost: "text-title px-0! min-h-0! link-draw rounded-none!",
 };
 
@@ -110,7 +111,7 @@ export function ButtonLink({
 >) {
   const external = /^https?:\/\//.test(href);
   const classes = cx(
-    "group/btn inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-7 text-[0.95rem] font-medium transition-[background-color,color,border-color,transform] duration-300 active:scale-[0.98]",
+    "group/btn inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-7 font-mono text-[0.78rem] font-semibold uppercase tracking-[0.1em] transition-[background-color,color,border-color,transform] duration-300 active:scale-[0.98]",
     buttonStyles[variant],
     className,
   );
@@ -150,6 +151,34 @@ export function Chip({
       )}
     >
       {children}
+    </span>
+  );
+}
+
+/** A platform's icon from /public/logos, or nothing when the name isn't a known tool. */
+export function ToolIcon({ name, size = 16, className }: { name: string; size?: number; className?: string }) {
+  const tool = findTool(name);
+  if (!tool) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={tool.logo}
+      alt=""
+      width={size}
+      height={size}
+      loading="lazy"
+      className={cx("shrink-0 rounded-[22%] bg-white object-contain", className)}
+      style={{ width: size, height: size }}
+    />
+  );
+}
+
+/** A platform name with its icon. */
+export function ToolChip({ name }: { name: string }) {
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full border border-line-strong py-1 pr-3 pl-1.5 text-sm font-medium text-fg">
+      <ToolIcon name={name} size={20} />
+      {name}
     </span>
   );
 }

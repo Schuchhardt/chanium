@@ -63,20 +63,24 @@ export function Nav() {
               href={item.href}
               aria-current={isActive(item.href) ? "page" : undefined}
               className={cx(
-                "relative rounded-full px-3.5 py-2 text-sm transition-colors duration-300",
-                isActive(item.href) ? "bg-bg-elevated text-title" : "text-muted hover:text-title",
+                "relative rounded-full px-3.5 py-2 font-mono text-[0.78rem] font-semibold uppercase tracking-[0.1em] transition-colors duration-300",
+                isActive(item.href) ? "bg-bg-elevated text-title" : "text-fg/80 hover:bg-bg-elevated/60 hover:text-title",
               )}
             >
-              {item.label}
+              <span className="roll">
+                <span data-text={item.label}>{item.label}</span>
+              </span>
             </Link>
           ))}
         </nav>
         <div className="flex items-center gap-2">
           <Link
             href={site.primaryCta.href}
-            className="hidden min-h-12 items-center rounded-full bg-accent-solid px-6 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover sm:inline-flex"
+            className="hidden min-h-12 items-center rounded-full bg-accent-solid px-6 font-mono text-[0.78rem] font-semibold uppercase tracking-[0.1em] text-accent-fg transition-colors hover:bg-accent-hover sm:inline-flex"
           >
-            {site.primaryCta.label}
+            <span className="roll">
+              <span data-text={site.primaryCta.label}>{site.primaryCta.label}</span>
+            </span>
           </Link>
           <button
             type="button"

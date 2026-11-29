@@ -28,27 +28,27 @@ export async function renderOg({ title, eyebrow }: { title: string; eyebrow?: st
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "72px 80px",
-          background: "#141414",
+          background: "#15201A",
           backgroundImage:
             "radial-gradient(circle at 85% 0%, rgba(232,89,12,0.35), transparent 55%), radial-gradient(circle at 0% 100%, rgba(232,89,12,0.16), transparent 50%)",
-          color: "#F4F3EF",
+          color: "#EDE7D9",
           fontFamily: "sans-serif",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={src} width={56} height={56} alt="" />
-          <div style={{ fontSize: 28, letterSpacing: 10, color: "#C8CDD2" }}>CHANIUM</div>
+          <div style={{ fontSize: 28, letterSpacing: 10, color: "#C9BEA8" }}>CHANIUM</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           {eyebrow && (
-            <div style={{ fontSize: 26, letterSpacing: 4, textTransform: "uppercase", color: "#FF8A4C" }}>
+            <div style={{ fontSize: 26, letterSpacing: 4, textTransform: "uppercase", color: "#D2AD62" }}>
               {eyebrow}
             </div>
           )}
           <div style={{ fontSize, fontWeight: 700, lineHeight: 1.1, letterSpacing: -1, maxWidth: 1040 }}>{title}</div>
         </div>
-        <div style={{ display: "flex", fontSize: 24, color: "#8A8F98" }}>
+        <div style={{ display: "flex", fontSize: 24, color: "#A6A596" }}>
           Fixed price · Fixed date · You own 100% of the code
         </div>
       </div>

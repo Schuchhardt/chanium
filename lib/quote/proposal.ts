@@ -1,9 +1,7 @@
-import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { packages } from "@/content/packages";
-import { employees } from "@/content/employees";
 import { site } from "@/content/site";
 import {
   automationOptions,
@@ -12,6 +10,7 @@ import {
   urgencyOptions,
 } from "@/content/quote";
 import { env } from "../env";
+import { EMPLOYEES_PROMPT, PACKAGES_PROMPT } from "./catalog";
 import type { QuoteData } from "./schema";
 
 export const MODEL = "claude-opus-5-5";
@@ -31,22 +30,15 @@ export type Proposal = z.infer<typeof proposalSchema>;
 // Built once from /content so the prompt (and its cache prefix) only changes when content does.
 const SYSTEM_PROMPT = `You are Chanium's proposal writer. Chanium (Chanium LLC, hello@chanium.com) builds AI operations for US real estate teams: it connects a team's CRM, transaction tools and messaging into one system that runs itself, as fixed-price, fixed-timeline builds. The client owns 100% of the code.
 
-You receive one prospect's answers from the website quote form. Produce:
+You receive one prospect's answers, collected by the website's quote chat, plus the chat transcript. Prices quoted in the chat were "from" prices; your proposal sets the fixed price. Produce:
 1. A one-page proposal the prospect will receive as a PDF, in Chanium's voice: direct, specific, confident, no hype, no filler. Plain US English. Write to the prospect ("you").
 2. An internal brief for the engineer (Claude Code) who will start the build after the scoping call.
 
 ## Packages and pricing (the only prices you may quote)
-${packages
-  .map(
-    (p) =>
-      `- ${p.slug} — ${p.name}: ${p.outcome}. Price: ${p.price}. Timeline: ${p.timeline}. Segments: ${p.segments.join(", ")}. Standard scope: ${p.includes.join("; ")}.`,
-  )
-  .join("\n")}
+${PACKAGES_PROMPT}
 
 ## AI Employees (roles a build can deliver)
-${employees
-  .map((e) => `- ${e.name} (${e.segment.join(", ")}): ${e.oneLiner}. Connects: ${e.connects.join(", ")}. Package: ${e.buildPackage ?? "custom"}.`)
-  .join("\n")}
+${EMPLOYEES_PROMPT}
 
 ## Pricing rules
 - Recommend exactly one build package (never the Care plan as the main recommendation; you may mention it as an optional add-on after launch).
@@ -80,9 +72,10 @@ function describeQuote(q: QuoteData) {
     `Scale: ${q.scale.units ?? "?"} units/doors/agents, ${q.scale.leads_per_month ?? "?"} leads per month, team of ${q.scale.team_size ?? "?"}`,
     `Start: ${label(urgencyOptions, q.urgency)}`,
     `Budget band: ${label(budgetOptions, q.budget_band)}`,
-    `Company: ${q.contact.company} (${q.contact.state})`,
+    `Company: ${q.contact.company}${q.contact.state ? ` (${q.contact.state})` : ""}`,
     `Contact name: ${q.contact.name}`,
     q.employee ? `Arrived from the AI Employee page: ${q.employee}` : null,
+    q.transcript ? `\nChat transcript:\n${q.transcript}` : null,
   ]
     .filter(Boolean)
     .join("\n");

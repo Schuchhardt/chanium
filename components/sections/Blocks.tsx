@@ -7,7 +7,7 @@ import { integrations } from "@/content/integrations";
 import { filmSrc, getStill, stillSrc, type FilmKey, type StillKey } from "@/content/media";
 import { site } from "@/content/site";
 import { AmbientVideo, CountUp, Parallax, Reveal, SplitText } from "../motion";
-import { ArrowIcon, ButtonLink, CheckIcon, Chip, Container, Photo, cx } from "../ui";
+import { ArrowIcon, ButtonLink, CheckIcon, Chip, Container, Photo, ToolIcon, cx } from "../ui";
 
 /**
  * Full-bleed media hero: a still (always rendered, the LCP image), an optional looping film over
@@ -28,7 +28,7 @@ export function MediaHero({
 }) {
   const s = getStill(still);
   return (
-    <section className="media-hero relative isolate overflow-hidden bg-[#141414] text-white">
+    <section className="media-hero on-dark relative isolate overflow-hidden bg-deep text-white">
       <div className="hero-open absolute inset-0 -z-10">
         <Image src={s.src} alt={s.alt} fill priority sizes="100vw" className="object-cover" />
         {film && (
@@ -90,11 +90,14 @@ export function ProofStrip({
 export function IntegrationRail({ label }: { label: string }) {
   const row = (hidden?: boolean) => (
     <ul className="flex shrink-0 items-center gap-12 pr-12 sm:gap-20 sm:pr-20" aria-hidden={hidden || undefined}>
-      {integrations.map((tool) => (
-        <li key={tool.name} className="font-display text-2xl whitespace-nowrap text-subtle italic sm:text-3xl">
-          {tool.name}
-        </li>
-      ))}
+      {integrations
+        .filter((tool) => tool.rail)
+        .map((tool) => (
+          <li key={tool.name} className="flex items-center gap-3 whitespace-nowrap text-xl font-semibold tracking-[-0.01em] text-muted sm:text-2xl">
+            <ToolIcon name={tool.name} size={36} className="shadow-elevated" />
+            {tool.name}
+          </li>
+        ))}
     </ul>
   );
   return (
@@ -163,14 +166,15 @@ export function EmployeeCard({ employee, headingLevel = "h3" }: { employee: Empl
       <div className="mt-auto space-y-4">
         <ul className="flex flex-wrap gap-1.5" aria-label="Connects">
           {employee.connects.map((c) => (
-            <li key={c} className="rounded-[6px] bg-bg-elevated px-2 py-1 font-mono text-[0.7rem] text-muted">
+            <li key={c} className="inline-flex items-center gap-1.5 rounded-[6px] bg-bg-elevated py-1 pr-2 pl-1 font-mono text-[0.7rem] text-muted">
+              <ToolIcon name={c} size={16} />
               {c}
             </li>
           ))}
         </ul>
-        {(employee.priceFrom || employee.timeline) && (
+        {employee.timeline && (
           <p className="flex justify-between border-t border-line pt-4 font-mono text-sm text-title">
-            {employee.priceFrom && <span>{employee.priceFrom}</span>}
+            <span>Fixed price</span>
             {employee.timeline && <span className="text-muted">{employee.timeline}</span>}
           </p>
         )}
@@ -195,7 +199,7 @@ export function PackageCard({
   pkg,
   variant,
   highlight = false,
-  cta = { label: "Get a quote", href: "/quote" },
+  cta = { label: "Ask for a price", href: `/quote?ask=${pkg.slug}` },
   headingLevel: Heading = "h3",
 }: {
   pkg: Package;
@@ -208,7 +212,7 @@ export function PackageCard({
     <div
       className={cx(
         "flex h-full flex-col rounded-[20px] border p-6 sm:p-8",
-        highlight ? "border-transparent bg-[#141414] text-[#f4f3ef] shadow-elevated" : "border-line bg-card",
+        highlight ? "on-dark border-transparent bg-deep text-deep-fg shadow-elevated" : "border-line bg-card",
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -225,7 +229,12 @@ export function PackageCard({
           highlight ? "border-white/15" : "border-line",
         )}
       >
-        <span className={cx("text-xl font-medium", highlight ? "text-white" : "text-title")}>{pkg.price}</span>
+        <Link
+          href={`/quote?ask=${pkg.slug}`}
+          className="link-draw text-sm font-medium uppercase tracking-[0.08em] text-accent"
+        >
+          Fixed price · ask us
+        </Link>
         <span className={cx("text-right text-sm", highlight ? "text-white/60" : "text-muted")}>{pkg.timeline}</span>
       </div>
       <ul className="mt-6 space-y-3">
@@ -269,7 +278,7 @@ export function CaseStudyCard({ study }: { study: CaseStudy }) {
     <Link href={`/case-studies/${study.slug}`} className="group flex h-full flex-col">
       <div className="relative aspect-[16/10] overflow-hidden rounded-[20px]">
         <Photo still={study.image} className="absolute! inset-0" />
-        <span className="absolute top-5 left-5 rounded-full bg-white/90 px-3 py-1 font-mono text-[0.68rem] uppercase tracking-[0.1em] text-[#141414] backdrop-blur">
+        <span className="absolute top-5 left-5 rounded-full bg-white/90 px-3 py-1 font-mono text-[0.68rem] uppercase tracking-[0.1em] text-deep backdrop-blur">
           {study.named ? study.client : "Anonymized"}
         </span>
       </div>
@@ -317,7 +326,7 @@ export function ProcessSteps({ steps }: { steps: Step[] }) {
 
 export function GuaranteePanel({ heading, points }: { heading: string; points: string[] }) {
   return (
-    <div className="grid overflow-hidden rounded-[20px] bg-[#141414] text-[#f4f3ef] md:grid-cols-[1fr_1.3fr]">
+    <div className="on-dark grid overflow-hidden rounded-[20px] bg-deep text-deep-fg md:grid-cols-[1fr_1.3fr]">
       <Photo still="keys" className="min-h-[280px] md:min-h-[460px]" sizes="(min-width: 768px) 40vw, 100vw" />
       <div className="flex flex-col justify-center p-8 sm:p-14">
         <p className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-white/50">In writing, every time</p>
@@ -394,7 +403,7 @@ export function FinalCta({
 }) {
   const s = getStill("penthouse");
   return (
-    <div className="relative isolate overflow-hidden rounded-[20px] bg-[#141414] px-6 py-20 text-center text-white sm:px-12 sm:py-32">
+    <div className="on-dark relative isolate overflow-hidden rounded-[20px] bg-deep px-6 py-20 text-center text-white sm:px-12 sm:py-32">
       <div className="absolute inset-0 -z-10">
         <Image src={s.src} alt="" fill sizes="(min-width: 1280px) 1200px, 100vw" className="object-cover" />
         <AmbientVideo src={filmSrc("penthouse")} />

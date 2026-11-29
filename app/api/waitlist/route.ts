@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { employees, getEmployee } from "@/content/employees";
-import { supabaseAdmin } from "@/lib/supabase";
+import { supabaseAdmin, TABLES } from "@/lib/supabase";
 import { clientIp, rateLimiter } from "@/lib/rate-limit";
 
 const schema = z.object({
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   const { email, employee_slug, utm } = parsed.data;
   const db = supabaseAdmin();
   if (db) {
-    const { error } = await db.from("waitlist").upsert(
+    const { error } = await db.from(TABLES.waitlist).upsert(
       {
         email: email.toLowerCase(),
         employee_slug,
