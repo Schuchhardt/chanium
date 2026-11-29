@@ -1,5 +1,5 @@
 import "server-only";
-import { supabaseAdmin, PROPOSALS_BUCKET } from "../supabase";
+import { supabaseAdmin, PROPOSALS_BUCKET, TABLES } from "../supabase";
 import { env } from "../env";
 import { generateProposal, packageName } from "./proposal";
 import { renderProposalPdf } from "./pdf";
@@ -9,7 +9,7 @@ import type { QuoteData as Clean } from "./schema";
 export async function insertQuote(id: string, q: Clean) {
   const db = supabaseAdmin();
   if (!db) return;
-  const { error } = await db.from("quotes").insert({
+  const { error } = await db.from(TABLES.quotes).insert({
     id,
     segment: q.segment,
     stack: q.stack,
@@ -22,6 +22,7 @@ export async function insertQuote(id: string, q: Clean) {
     contact: q.contact,
     employee_slug: q.employee ?? null,
     utm: q.utm ?? {},
+    transcript: q.transcript,
     status: "new",
   });
   if (error) throw new Error(`Supabase insert: ${error.message}`);
@@ -30,7 +31,7 @@ export async function insertQuote(id: string, q: Clean) {
 async function updateQuote(id: string, patch: Record<string, unknown>) {
   const db = supabaseAdmin();
   if (!db) return;
-  const { error } = await db.from("quotes").update(patch).eq("id", id);
+  const { error } = await db.from(TABLES.quotes).update(patch).eq("id", id);
   if (error) console.error(`[quote ${id}] update failed: ${error.message}`);
 }
 
@@ -87,12 +88,12 @@ export async function runQuotePipeline(id: string, q: Clean) {
       status: "proposal_sent",
     });
 
-    const summary = `${contact.company} (${contact.state}) · ${q.segment} · ${name} · $${proposal.price_usd.toLocaleString("en-US")} / ${proposal.timeline_weeks} wks · budget ${q.budget_band} · start ${q.urgency}`;
+    const summary = `${contact.company}${contact.state ? ` (${contact.state})` : ""} · ${q.segment} · ${name} · $${proposal.price_usd.toLocaleString("en-US")} / ${proposal.timeline_weeks} wks · budget ${q.budget_band} · start ${q.urgency}`;
     await Promise.allSettled([
       sendInternalEmail({
         subject: `New quote: ${contact.company} — ${name}`,
         rowLink: rowLink(id),
-        markdown: `${summary}\nContact: ${contact.name} <${contact.email}> ${contact.phone}\nSource: ${contact.source}\nUTM: ${JSON.stringify(q.utm ?? {})}\n\n# Internal brief\n\n${proposal.internal_brief_md}\n\n# Proposal sent\n\n${proposal.proposal_md}`,
+        markdown: `${summary}\nContact: ${contact.name} <${contact.email}> ${contact.phone}\nSource: ${contact.source}\nUTM: ${JSON.stringify(q.utm ?? {})}\n\n# Internal brief\n\n${proposal.internal_brief_md}\n\n# Proposal sent\n\n${proposal.proposal_md}\n\n# Chat transcript\n\n${q.transcript}`,
       }),
       postSlack(`:house: New quote — ${summary} (${Math.round((Date.now() - started) / 1000)}s to proposal)`),
     ]);

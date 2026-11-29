@@ -6,5 +6,5 @@ export const contentType = ogContentType;
 export const alt = home.finalCta.h2;
 
 export default function Image() {
-  return renderOg({ title: home.finalCta.h2, eyebrow: "Get a fixed quote" });
+  return renderOg({ title: home.finalCta.h2, eyebrow: "Ask for a price" });
 }

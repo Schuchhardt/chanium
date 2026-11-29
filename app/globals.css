@@ -7,38 +7,43 @@
  * (--bg, --surface, --ink, --line, --accent…) are kept as aliases so a pasted tokens.css still works.
  */
 :root {
-  --bg: #fafaf8;
-  --surface: #ffffff;
-  --surface-2: #f2f1ed;
-  --ink: #141414;
-  --ink-2: #5c5c57;
-  --line: #e4e2dc;
-  --accent: #e8590c;
-  --accent-ink: #ffffff;
-  --success: #1f7a4d;
-  --warn: #b7791f;
+  --bg: #f3efe6;
+  --surface: #fbf9f4;
+  --surface-2: #ebe5d8;
+  --ink: #15201a;
+  --ink-2: #565d56;
+  --line: #ddd5c4;
+  --accent: #23513c;
+  --accent-ink: #f6f2e8;
+  --brass: #a07a32;
+  --deep: #15201a;
+  --deep-ink: #ede7d9;
+  --success: #2c6b3f;
+  --warn: #a8701c;
 
   --ch-bg: var(--bg);
   --ch-bg-elevated: var(--surface-2);
   --ch-card: var(--surface);
-  --ch-card-hover: #fdfcfa;
-  --ch-fg: #262624;
+  --ch-card-hover: #fffdf8;
+  --ch-fg: #232a25;
   --ch-title: var(--ink);
   --ch-muted: var(--ink-2);
-  --ch-subtle: #7a7a73;
+  --ch-subtle: #7b7d72;
   --ch-border: var(--line);
-  --ch-border-strong: #cfccc3;
+  --ch-border-strong: #c9bea8;
   --ch-accent: var(--accent);
   --ch-accent-solid: var(--accent);
-  --ch-accent-hover: #c94a06;
+  --ch-accent-hover: #183d2c;
   --ch-accent-fg: var(--accent-ink);
-  --ch-accent-soft: #c94a06;
-  --ch-accent-tint: rgba(232, 89, 12, 0.07);
+  --ch-accent-soft: var(--brass);
+  --ch-accent-tint: rgba(35, 81, 60, 0.07);
+  --ch-deep: var(--deep);
+  --ch-deep-fg: var(--deep-ink);
   --ch-success: var(--success);
   --ch-warn: var(--warn);
-  --ch-danger: #b42318;
+  --ch-danger: #9e2a1e;
   --ch-logo-filter: brightness(0.12);
-  --ch-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+  --ch-shadow: 0 1px 2px rgba(21, 32, 26, 0.05), 0 8px 24px rgba(21, 32, 26, 0.07);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
   color-scheme: light;
@@ -46,21 +51,25 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f0f0e;
-    --surface: #171716;
-    --surface-2: #1d1d1b;
-    --ink: #f4f3ef;
-    --ink-2: #a8a69f;
-    --line: #2a2a27;
+    --bg: #0d1310;
+    --surface: #131b16;
+    --surface-2: #18211b;
+    --ink: #efe9dc;
+    --ink-2: #a6a596;
+    --line: #26302a;
+    --accent: #3d7a5a;
+    --accent-ink: #f6f2e8;
+    --brass: #d2ad62;
+    --deep: #070b09;
 
-    --ch-card-hover: #1b1b19;
-    --ch-fg: #e4e2dc;
-    --ch-subtle: #85837c;
-    --ch-border-strong: #3a3a36;
-    --ch-accent-soft: #ff8a4c;
-    --ch-accent-tint: rgba(232, 89, 12, 0.12);
-    --ch-success: #4ade80;
-    --ch-danger: #ff6b6b;
+    --ch-card-hover: #17201a;
+    --ch-fg: #dfd9cb;
+    --ch-subtle: #828274;
+    --ch-border-strong: #36423a;
+    --ch-accent-hover: #4b8c69;
+    --ch-accent-tint: rgba(61, 122, 90, 0.14);
+    --ch-success: #7bc796;
+    --ch-danger: #f07a6a;
     --ch-logo-filter: none;
     --ch-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
     color-scheme: dark;
@@ -84,12 +93,14 @@
   --color-accent-fg: var(--ch-accent-fg);
   --color-accent-soft: var(--ch-accent-soft);
   --color-accent-tint: var(--ch-accent-tint);
+  --color-deep: var(--ch-deep);
+  --color-deep-fg: var(--ch-deep-fg);
   --color-success: var(--ch-success);
   --color-warn: var(--ch-warn);
   --color-danger: var(--ch-danger);
-  --font-display: var(--font-serif), "Times New Roman", serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-display: var(--font-serif), Georgia, serif;
+  --font-sans: var(--font-serif), Georgia, serif;
+  --font-mono: var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --radius-input: 6px;
   --radius-card: 12px;
   --radius-panel: 20px;
@@ -150,10 +161,29 @@ html.lenis body {
 }
 
 /* Serif display italic accent, e.g. <em> inside headlines. */
+/*
+ * Media heroes and deep panels: forest green disappears on dark footage, so the accent turns to
+ * light brass there. Scoped token overrides, so every accent utility inside follows.
+ */
+.on-dark {
+  --ch-accent: #d8b46a;
+  --ch-accent-solid: #d8b46a;
+  --ch-accent-hover: #e8cb8c;
+  --ch-accent-fg: #15201a;
+  --ch-accent-soft: #e8cb8c;
+  --ch-accent-tint: rgba(216, 180, 106, 0.14);
+}
+
 .font-display em,
 .serif-em {
   font-style: italic;
   color: var(--ch-accent);
+}
+/* Over footage the accent words need more light and a soft shadow to hold against bright frames. */
+.media-hero .serif-em,
+.media-hero .font-display em {
+  color: #f2d68f;
+  text-shadow: 0 2px 28px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 /* ------------------------------------------------------------------ motion */
@@ -259,6 +289,55 @@ html.lenis body {
 }
 
 /* Underline that draws in on hover. */
+/* Nav hover: the label rolls up and an identical copy rises in from below. */
+.roll {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+.roll > span {
+  display: block;
+  transition: transform 0.55s var(--ease-out-expo);
+}
+.roll > span::after {
+  content: attr(data-text) / "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+}
+a:hover > .roll > span,
+a:focus-visible > .roll > span {
+  transform: translate3d(0, -100%, 0);
+}
+
+/* Quote chat: three dots while the assistant writes. */
+.typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ch-subtle);
+  animation: typing 1.2s infinite ease-in-out;
+}
+.typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
 .link-draw {
   background-image: linear-gradient(currentColor, currentColor);
   background-size: 0% 1px;
@@ -267,7 +346,34 @@ html.lenis body {
   transition: background-size 0.5s var(--ease-out-expo);
 }
 .link-draw:hover,
-.group:hover .link-draw {
+.group:hover /* Quote chat: three dots while the assistant writes. */
+.typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ch-subtle);
+  animation: typing 1.2s infinite ease-in-out;
+}
+.typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.link-draw {
   background-size: 100% 1px;
 }
 

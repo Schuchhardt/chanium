@@ -66,14 +66,6 @@ export const automationOptions: Record<QuoteSegment, Option[]> = {
   ],
 };
 
-export const scaleLabels: Record<QuoteSegment, string> = {
-  str: "Units managed",
-  pm: "Doors managed",
-  sales: "Agents",
-  luxury: "Agents",
-  other: "Units, doors or agents",
-};
-
 export const urgencyOptions: Option[] = [
   { id: "this-month", label: "This month" },
   { id: "next-quarter", label: "Next quarter" },
@@ -85,6 +77,7 @@ export const budgetOptions: Option[] = [
   { id: "5-10k", label: "$5–10k" },
   { id: "10-20k", label: "$10–20k" },
   { id: "20k-plus", label: "$20k+" },
+  { id: "unsure", label: "Not sure yet" },
 ];
 
 export const sourceOptions = [
@@ -103,52 +96,26 @@ export const usStates = [
   "WV", "WI", "WY", "Outside the US",
 ];
 
+/** Copy for the /quote chat. The assistant's own turns are written by Claude (lib/quote/chat.ts). */
 export const quoteCopy = {
   seo: {
-    title: "Get a fixed quote",
+    title: "Get a price",
     description:
-      "Answer seven questions and get a written, fixed-price proposal for your real estate AI operations in your inbox within minutes.",
+      "Ask our assistant what your AI operations would cost. A few questions, then a written, fixed-price proposal in your inbox within minutes.",
   },
-  progress: (n: number, total: number) => `Step ${n} of ${total}`,
-  back: "Back",
-  next: "Continue",
-  submit: "Send me my proposal",
-  submitting: "Sending…",
-  error: "Something went wrong sending your answers. Please try again, or email hello@chanium.com.",
-  steps: [
-    { title: "What kind of business do you run?", help: "Pick the closest fit." },
-    { title: "What do you run it on today?", help: "Select every tool you use.", otherLabel: "Anything else?" },
-    { title: "What do you want to automate?", help: "Select everything that applies.", otherLabel: "Anything else?" },
-    { title: "How big is the operation?", help: "Rough numbers are fine." },
-    { title: "When, and roughly what budget?", help: "This helps us recommend the right scope." },
-    { title: "Where should we send your proposal?", help: "We only use this to send your proposal." },
-    { title: "Does this look right?", help: "Edit anything before you send." },
-  ],
-  scale: { leads: "Leads per month", team: "Team size" },
-  urgencyLabel: "When do you want to start?",
-  budgetLabel: "Budget",
-  contact: {
-    name: "Full name",
-    company: "Company",
-    email: "Work email",
-    phone: "Phone (optional)",
-    state: "State",
-    source: "How did you hear about us?",
-  },
-  summary: {
-    edit: "Edit",
-    consent: "I agree to receive my proposal and related follow-up from Chanium by email.",
-    privacyLink: "See the privacy policy.",
-  },
-  thanks: {
-    seo: { title: "Your proposal is on its way" },
-    h1: "Your proposal is on its way.",
-    body: "Check your inbox in the next few minutes for a written, fixed-price proposal. It includes a link to book your scoping call.",
-    next: [
-      "Read the proposal — scope, price, timeline and assumptions are all on one page.",
-      "Book the scoping call from the link in the email.",
-      "Get a delivery date in writing. If we miss it, 20% back.",
-    ],
-    secondary: { label: "Browse the playbooks while you wait", href: "/playbooks" },
-  },
+  title: "Ask us anything about price.",
+  intro: "Chat with our assistant. Pick an answer or type your own — it ends with a fixed-price proposal in your inbox.",
+  greeting:
+    "Hi! I'm Chanium's assistant. I can tell you what an AI build would cost for your team and put it in a written, fixed-price proposal. What kind of business do you run?",
+  /** Quick replies under the greeting: the segments, plus a straight price question. */
+  starters: [...quoteSegments.filter((s) => s.id !== "other").map((s) => s.label), "What does it cost?"],
+  placeholder: "Type your answer…",
+  send: "Send",
+  thinking: "Typing…",
+  restart: "Start over",
+  consent: "By sharing your email you agree to receive your proposal and related follow-up from Chanium by email.",
+  privacyLink: "Privacy policy",
+  error: "Something went wrong on our side. Try again, or email hello@chanium.com.",
+  rateLimited: "That's a lot of messages in a short time. Give it a minute, or email hello@chanium.com.",
+  submitted: "Proposal requested — check your inbox in a few minutes.",
 };

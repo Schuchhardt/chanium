@@ -1,9 +1,10 @@
--- Chanium: quote flow + AI Employee waitlist.
+-- Chanium: quote chat + AI Employee waitlist.
+-- The Supabase project is shared with other apps, so every table, index and bucket is prefixed chanium_.
 -- Apply with `supabase db push` or paste into the SQL editor.
 
 create extension if not exists pgcrypto;
 
-create table if not exists public.quotes (
+create table if not exists public.chanium_quotes (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
   segment text not null check (segment in ('str', 'pm', 'sales', 'luxury', 'other')),
@@ -24,13 +25,14 @@ create table if not exists public.quotes (
     check (status in ('new', 'proposal_sent', 'call_booked', 'accepted', 'lost')),
   needs_attention boolean not null default false,
   pipeline_error text,
-  utm jsonb not null default '{}'::jsonb
+  utm jsonb not null default '{}'::jsonb,
+  transcript text not null default ''                  -- the chat that produced the quote
 );
 
-create index if not exists quotes_created_at_idx on public.quotes (created_at desc);
-create index if not exists quotes_status_idx on public.quotes (status);
+create index if not exists chanium_quotes_created_at_idx on public.chanium_quotes (created_at desc);
+create index if not exists chanium_quotes_status_idx on public.chanium_quotes (status);
 
-create table if not exists public.waitlist (
+create table if not exists public.chanium_waitlist (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
   email text not null,
@@ -40,13 +42,13 @@ create table if not exists public.waitlist (
   unique (email, employee_slug)
 );
 
-create index if not exists waitlist_employee_idx on public.waitlist (employee_slug);
+create index if not exists chanium_waitlist_employee_idx on public.chanium_waitlist (employee_slug);
 
 -- Only the service role (server) touches these tables; no public policies on purpose.
-alter table public.quotes enable row level security;
-alter table public.waitlist enable row level security;
+alter table public.chanium_quotes enable row level security;
+alter table public.chanium_waitlist enable row level security;
 
 -- Private bucket for proposal PDFs.
 insert into storage.buckets (id, name, public)
-values ('proposals', 'proposals', false)
+values ('chanium_proposals', 'chanium_proposals', false)
 on conflict (id) do nothing;

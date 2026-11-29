@@ -5,7 +5,7 @@ import { getPackage } from "@/content/packages";
 import { getSegment } from "@/content/segments";
 import { site } from "@/content/site";
 import { home } from "@/content/home";
-import { ButtonLink, Card, CheckIcon, Chip, Container, Eyebrow, H1, Section } from "@/components/ui";
+import { ButtonLink, Card, CheckIcon, Chip, Container, Eyebrow, H1, Section, ToolChip } from "@/components/ui";
 import { EmployeeGrid } from "@/components/sections/Blocks";
 import { Reveal } from "@/components/motion";
 import { WaitlistForm } from "@/components/employees/WaitlistForm";
@@ -92,7 +92,7 @@ export default async function EmployeePage({ params }: PageProps<"/ai-employees/
             <ul className="mt-4 flex flex-wrap gap-2">
               {e.connects.map((c) => (
                 <li key={c}>
-                  <Chip>{c}</Chip>
+                  <ToolChip name={c} />
                 </li>
               ))}
             </ul>
@@ -105,7 +105,9 @@ export default async function EmployeePage({ params }: PageProps<"/ai-employees/
                 <>
                   <p className="mt-2 text-muted">Delivered as part of {pkg.name}.</p>
                   <div className="mt-5 flex items-baseline justify-between gap-4 border-y border-line py-4">
-                    <span className="font-mono text-xl text-title">{e.priceFrom ?? pkg.price}</span>
+                    <Link href={`/quote?employee=${e.slug}`} className="link-draw font-mono text-sm font-semibold uppercase tracking-[0.08em] text-accent">
+                      Fixed price · ask us
+                    </Link>
                     <span className="text-right font-mono text-sm text-muted">{e.timeline ?? pkg.timeline}</span>
                   </div>
                 </>

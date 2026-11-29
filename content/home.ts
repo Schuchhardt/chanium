@@ -14,7 +14,7 @@ export const home = {
     accent: "real estate",
     subline:
       "We connect your CRM, your transaction tools and your messaging into one system that runs itself — built in weeks at a fixed price, and you own all of it.",
-    primary: { label: "Get a fixed quote", href: "/quote" },
+    primary: { label: "Ask for a price", href: "/quote" },
     secondary: { label: "See the AI Employees", href: "/ai-employees" },
   },
   /** Bracketed values are filled in by Seba before launch (see `pnpm check:placeholders`). */
@@ -88,6 +88,6 @@ export const home = {
   finalCta: {
     h2: "Get a proposal in minutes, not weeks.",
     body: "Seven questions, about three minutes. A written, fixed-price proposal lands in your inbox right after.",
-    primary: { label: "Get a fixed quote", href: "/quote" },
+    primary: { label: "Ask for a price", href: "/quote" },
   },
 };

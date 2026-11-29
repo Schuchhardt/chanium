@@ -15,4 +15,6 @@ export function supabaseAdmin(): SupabaseClient | null {
   return client;
 }
 
-export const PROPOSALS_BUCKET = "proposals";
+// The Supabase project is shared with other apps: every Chanium table and bucket is prefixed.
+export const TABLES = { quotes: "chanium_quotes", waitlist: "chanium_waitlist" } as const;
+export const PROPOSALS_BUCKET = "chanium_proposals";

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { MDXComponents } from "mdx/types";
-import { integrations } from "@/content/integrations";
+import { findTool } from "@/content/integrations";
+import { ToolIcon } from "../ui";
 import { CodeBlock } from "./CodeBlock";
 import { CtaBlock } from "./CtaBlock";
 
@@ -24,11 +25,10 @@ function Steps({ children }: { children: ReactNode }) {
 }
 
 function ToolLogo({ name }: { name: string }) {
-  const tool = integrations.find((t) => t.name.toLowerCase() === name.toLowerCase());
+  const tool = findTool(name);
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-2.5 py-0.5 align-middle text-sm font-semibold text-title">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {tool?.logo && <img src={tool.logo} alt="" width={16} height={16} />}
+      <ToolIcon name={name} size={16} />
       {tool?.name ?? name}
     </span>
   );

@@ -3,16 +3,16 @@ import { Document, Page, Text, View, StyleSheet, renderToBuffer } from "@react-p
 import type { ReactNode } from "react";
 
 const styles = StyleSheet.create({
-  page: { paddingTop: 48, paddingBottom: 56, paddingHorizontal: 54, fontSize: 10.5, lineHeight: 1.5, color: "#15171c", fontFamily: "Helvetica" },
-  brand: { fontSize: 9, letterSpacing: 3, color: "#2f5fe8", marginBottom: 18 },
-  h1: { fontSize: 18, fontFamily: "Helvetica-Bold", color: "#050505", marginBottom: 10 },
-  h2: { fontSize: 12, fontFamily: "Helvetica-Bold", color: "#050505", marginTop: 14, marginBottom: 4 },
+  page: { paddingTop: 48, paddingBottom: 56, paddingHorizontal: 54, fontSize: 10.5, lineHeight: 1.5, color: "#15201a", fontFamily: "Helvetica" },
+  brand: { fontSize: 9, letterSpacing: 3, color: "#23513c", marginBottom: 18 },
+  h1: { fontSize: 18, fontFamily: "Helvetica-Bold", color: "#15201a", marginBottom: 10 },
+  h2: { fontSize: 12, fontFamily: "Helvetica-Bold", color: "#15201a", marginTop: 14, marginBottom: 4 },
   p: { marginBottom: 6 },
   li: { flexDirection: "row", marginBottom: 3 },
-  bullet: { width: 12, color: "#2f5fe8" },
+  bullet: { width: 12, color: "#23513c" },
   liText: { flex: 1 },
   bold: { fontFamily: "Helvetica-Bold" },
-  footer: { position: "absolute", bottom: 28, left: 54, right: 54, fontSize: 8, color: "#5f6670", flexDirection: "row", justifyContent: "space-between" },
+  footer: { position: "absolute", bottom: 28, left: 54, right: 54, fontSize: 8, color: "#565d56", flexDirection: "row", justifyContent: "space-between" },
 });
 
 /** Renders **bold** spans inside a line. */

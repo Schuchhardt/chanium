@@ -8,7 +8,6 @@ import { track as vercelTrack } from "@vercel/analytics";
  */
 export type EventName =
   | "quote_started"
-  | `quote_step_${number}`
   | "quote_submitted"
   | "quote_cta_clicked"
   | "waitlist_joined"

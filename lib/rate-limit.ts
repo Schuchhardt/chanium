@@ -28,7 +28,7 @@ export function rateLimiter(name: string, limit: number, windowSeconds: number):
     const rl = new Ratelimit({
       redis: new Redis({ url: env.upstashUrl, token: env.upstashToken }),
       limiter: Ratelimit.slidingWindow(limit, `${windowSeconds} s`),
-      prefix: `rl:${name}`,
+      prefix: `chanium:rl:${name}`,
     });
     limiter = (key) => rl.limit(key);
   } else {

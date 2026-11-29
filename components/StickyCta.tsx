@@ -8,7 +8,7 @@ import { track } from "@/lib/analytics";
 
 /**
  * Bottom bar on phones, shown once the hero has scrolled away. Hidden inside the quote flow, where
- * it would compete with the form.
+ * it would compete with the chat.
  */
 export function StickyCta() {
   const pathname = usePathname();

@@ -31,26 +31,28 @@ content/            All copy, as typed data. Edit here, never in components.
 app/                Routes (one metadata export each; OG image per route)
 components/         Layout, UI primitives, section blocks, quote flow, MDX components
 lib/quote/          Quote schema (Zod), Claude proposal, PDF, emails, pipeline
-supabase/migrations SQL for the quotes and waitlist tables and the proposals bucket
+supabase/migrations SQL for the chanium_quotes and chanium_waitlist tables and the chanium_proposals bucket
 ```
 
 Adding a segment, AI Employee, package, case study or playbook is a data change: add an entry (or an `.mdx` file) and the pages, sitemap and OG images pick it up.
 
 ## Quote pipeline
 
-`POST /api/quote` validates with Zod, rate-limits, inserts into Supabase `quotes`, returns 200, then in `after()`:
+`/quote` is a chat (`components/quote/QuoteChat.tsx`). The site shows no prices; every "Ask for a price" button lands here (`?ask=<package>`, `?employee=`, `?segment=` seed the context). Each turn `POST /api/quote` sends the conversation to Claude (`lib/quote/chat.ts`, `claude-opus-5-5` at low effort, structured output), which returns the reply, 2–6 quick-reply buttons and everything learned so far. Visitors can tap a suggestion or type freely. Claude answers price questions with the "from" prices in `content/packages.ts`.
 
-1. Claude (`claude-opus-5-5`, structured output) writes the proposal and an internal build brief from the answers plus the packages/pricing in `content/`.
-2. The proposal is rendered to PDF (`@react-pdf/renderer`) and uploaded to the private `proposals` bucket.
-3. Resend emails the prospect the PDF, the Cal.com link and the guarantee.
-4. Resend emails `INTERNAL_NOTIFY_EMAIL` the internal brief and a link to the row; Slack gets a summary if `SLACK_WEBHOOK_URL` is set.
+When the visitor confirms, the route validates the lead, inserts it into Supabase `chanium_quotes` (with the transcript) and then, in `after()`:
+
+1. Claude (`claude-opus-5-5`, structured output) writes the proposal and an internal build brief from the answers, the transcript and the packages/pricing in `content/`.
+2. The proposal is rendered to PDF (`@react-pdf/renderer`) and uploaded to the private `chanium_proposals` bucket.
+3. Resend emails the prospect the PDF, the Cal.com link and the guarantee, from `QUOTE_FROM_EMAIL`, with replies going to `INTERNAL_NOTIFY_EMAIL`.
+4. Resend emails `INTERNAL_NOTIFY_EMAIL` the internal brief, the proposal and the chat transcript, with a link to the row; Slack gets a summary if `SLACK_WEBHOOK_URL` is set.
 5. If anything in the AI half fails, the prospect gets a "within 24 hours" email and the row is flagged `needs_attention`.
 
 Preview the PDF layout locally at `/api/dev/proposal-pdf` (404 in production).
 
 ### Setup checklist
 
-1. Run `supabase/migrations/0001_quotes_waitlist.sql` on the Supabase project.
+1. Run `supabase/migrations/0001_chanium_quotes_waitlist.sql` on the Supabase project. It is shared with other apps, so everything is prefixed: tables `chanium_quotes` and `chanium_waitlist`, bucket `chanium_proposals` (names live in `lib/supabase.ts`).
 2. Verify the sending domain in Resend and set `QUOTE_FROM_EMAIL`.
 3. Set every variable in `.env.example` on Vercel (Production + Preview).
 4. Optional: create an Upstash Redis database for cross-instance rate limiting.
@@ -58,13 +60,12 @@ Preview the PDF layout locally at `/api/dev/proposal-pdf` (404 in production).
 
 ## Design system
 
-`app/globals.css` holds the tokens from the Chanium Real Estate Design System brief: light warm off-white is primary (`--bg #FAFAF8`, `--ink #141414`, `--accent #E8590C`), dark is the `prefers-color-scheme: dark` override. The Tailwind v4 `@theme` block maps them to semantic names (`bg`, `fg`, `title`, `muted`, `line`, `accent`, …) — Tailwind v4 has no `tailwind.config.ts`.
+`app/globals.css` holds the tokens from the Chanium Real Estate Design System brief: light bone paper is primary (`--bg #F3EFE6`, `--ink #15201A`, `--accent #23513C` forest green, `--brass #A07A32` for highlights, `--deep` for dark panels), dark is the `prefers-color-scheme: dark` override. The Tailwind v4 `@theme` block maps them to semantic names (`bg`, `fg`, `title`, `muted`, `line`, `accent`, …) — Tailwind v4 has no `tailwind.config.ts`.
 
 | Role | Font |
 | --- | --- |
-| Display (headlines, italic accents) | Instrument Serif |
-| Body / UI | Inter |
-| Metrics, labels, prices | JetBrains Mono |
+| Headlines, italic accents and body copy | Newsreader |
+| Nav, buttons, labels, metrics, prices | IBM Plex Mono |
 
 Motion lives in `components/motion.tsx` and the `/* motion */` block of `globals.css`: Lenis smooth scroll, word-by-word headline reveals (`SplitText`), fade/curtain reveals (`Reveal`), scroll parallax, count-up metrics, an integrations marquee and muted ambient films that only play on screen. Everything is off under `prefers-reduced-motion`.
 
