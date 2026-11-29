@@ -38,7 +38,9 @@ Adding a segment, AI Employee, package, case study or playbook is a data change:
 
 ## Quote pipeline
 
-`/quote` is a chat (`components/quote/QuoteChat.tsx`). The site shows no prices; every "Ask for a price" button lands here (`?ask=<package>`, `?employee=`, `?segment=` seed the context). Each turn `POST /api/quote` sends the conversation to Claude (`lib/quote/chat.ts`, `claude-opus-5-5` at low effort, structured output), which returns the reply, 2–6 quick-reply buttons and everything learned so far. Visitors can tap a suggestion or type freely. Claude answers price questions with the "from" prices in `content/packages.ts`.
+`/quote` is a chat (`components/quote/QuoteChat.tsx`). The site shows no prices; every "Ask for a price" button lands here (`?ask=<package>`, `?employee=`, `?segment=` seed the context). Each turn `POST /api/quote` sends the conversation to Claude (`lib/quote/chat.ts`, `claude-haiku-5-5` at low effort, structured output), which returns the reply, 2–6 quick-reply buttons and everything learned so far. Visitors can tap a suggestion or type freely. Claude answers price questions with the "from" prices in `content/packages.ts`.
+
+Every turn passes these checks before Claude is called, so rejected traffic costs no tokens: 40 messages per IP per hour and 2,000 model calls per day site-wide (`lib/rate-limit.ts`, Supabase-backed), the honeypot, at most 1,000 characters per message, an email after 5 messages (`MAX_TURNS_WITHOUT_EMAIL`; the input then only accepts an email, and Claude is told to ask for it before the limit), and Cloudflare Turnstile once per conversation (`lib/quote/turnstile.ts`), after which the browser carries a signed one-hour pass.
 
 When the visitor confirms, the route validates the lead, inserts it into Supabase `chanium_quotes` (with the transcript) and hands the quote id to the Netlify Background Function `netlify/functions/quote-pipeline-background.mts` (15-minute limit; regular functions are cut off far sooner). The function claims the row once through `pipeline_started_at`, so a retry or a stray call to its public URL never sends a second proposal. Under `next dev`, where that function doesn't exist, the same pipeline runs in `after()`. The pipeline:
 
@@ -55,8 +57,9 @@ Preview the PDF layout locally at `/api/dev/proposal-pdf` (404 in production).
 1. Run `supabase/migrations/20261128000000_chanium_quotes_waitlist.sql` in the Supabase SQL editor (not `supabase db push`: the project and its migration history are shared with other apps). Everything is prefixed: tables `chanium_quotes` and `chanium_waitlist`, bucket `chanium_proposals` (names live in `lib/supabase.ts`).
 2. Verify the sending domain in Resend and set `QUOTE_FROM_EMAIL`.
 3. Set every variable in `.env.example` in Netlify (Site configuration → Environment variables), for Production and Deploy Previews, with the Functions scope.
-4. Optional: create an Upstash Redis database for cross-instance rate limiting.
-5. Submit a real quote from a phone and confirm the PDF and internal brief arrive within 5 minutes.
+4. Run `supabase/migrations/20261129000000_chanium_rate_limits.sql` the same way. It backs the chat's rate limits; until it's applied they fall back to per-instance memory.
+5. Create a Cloudflare Turnstile widget for chanium.com (and `*.netlify.app` for previews) and set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
+6. Submit a real quote from a phone and confirm the PDF and internal brief arrive within 5 minutes.
 
 ## Design system
 

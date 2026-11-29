@@ -1,15 +1,28 @@
 "use client";
 
 import Link from "next/link";
+import Script from "next/script";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { quoteCopy, quoteSegments } from "@/content/quote";
-import { MAX_CHAT_MESSAGES } from "@/lib/quote/schema";
+import { MAX_CHAT_MESSAGES, MAX_MESSAGE_CHARS, looksLikeEmail, needsEmail } from "@/lib/quote/schema";
 import { track } from "@/lib/analytics";
 import { readUtmCookie } from "@/lib/utm";
 import { ToolIcon, cx } from "../ui";
 
 const STORAGE_KEY = "ch_quote_chat_v1";
+/** Cloudflare Turnstile; the bot check is skipped entirely when this isn't set (local dev). */
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+
+interface Turnstile {
+  render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+  reset: (id: string) => void;
+}
+declare global {
+  interface Window {
+    turnstile?: Turnstile;
+  }
+}
 
 interface Message {
   role: "user" | "assistant";
@@ -20,6 +33,8 @@ interface Saved {
   messages: Message[];
   quickReplies: string[];
   quoteId?: string;
+  /** Signed proof from the server that this browser passed Turnstile; skips the check on later turns. */
+  pass?: string;
 }
 
 const fresh: Saved = { messages: [], quickReplies: quoteCopy.starters };
@@ -85,6 +100,38 @@ export function QuoteChat({ packageNames }: { packageNames: Record<string, strin
   const listRef = useRef<HTMLOListElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const booted = useRef(false);
+  const [token, setToken] = useState<string | null>(null);
+  const widgetRef = useRef<HTMLDivElement>(null);
+  const widgetId = useRef<string | null>(null);
+  const deferred = useRef<{ text: string; base: Saved } | null>(null);
+  const gate = needsEmail(chat.messages);
+  const verifying = Boolean(TURNSTILE_SITE_KEY) && !chat.pass && !token;
+
+  function renderWidget() {
+    if (!window.turnstile || !widgetRef.current || widgetId.current) return;
+    widgetId.current = window.turnstile.render(widgetRef.current, {
+      sitekey: TURNSTILE_SITE_KEY,
+      appearance: "interaction-only", // invisible unless Cloudflare needs the visitor to click
+      callback: (t: string) => setToken(t),
+      "expired-callback": () => setToken(null),
+      "error-callback": () => setToken(null),
+    });
+  }
+
+  function resetWidget() {
+    setToken(null);
+    if (window.turnstile && widgetId.current) window.turnstile.reset(widgetId.current);
+  }
+
+  // A message queued before the bot check finished (the "Ask for a price" opener) goes out now.
+  useEffect(() => {
+    if (token && deferred.current) {
+      const { text, base } = deferred.current;
+      deferred.current = null;
+      void send(text, base);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   // Restore the conversation, and open with the package question when the visitor clicked
   // "Ask for a price" on a package card.
@@ -112,6 +159,14 @@ export function QuoteChat({ packageNames }: { packageNames: Record<string, strin
   async function send(text: string, base: Saved = chat) {
     const content = text.trim();
     if (!content || pending) return;
+    if (needsEmail(base.messages) && !looksLikeEmail(content)) {
+      setError(quoteCopy.emailInvalid);
+      return;
+    }
+    if (TURNSTILE_SITE_KEY && !base.pass && !token) {
+      deferred.current = { text: content, base };
+      return;
+    }
     const messages = [...base.messages, { role: "user" as const, content }].slice(-MAX_CHAT_MESSAGES);
     if (base.messages.length === 0) {
       track("quote_started", { segment: params.get("segment"), employee: params.get("employee"), ask: params.get("ask") });
@@ -132,6 +187,8 @@ export function QuoteChat({ packageNames }: { packageNames: Record<string, strin
           employee: params.get("employee") ?? undefined,
           ask: params.get("ask") ?? undefined,
           utm: readUtmCookie() ?? undefined,
+          pass: base.pass,
+          turnstile: base.pass ? undefined : (token ?? undefined),
           website,
         }),
       });
@@ -141,13 +198,25 @@ export function QuoteChat({ packageNames }: { packageNames: Record<string, strin
         quoteId?: string;
         submitted?: boolean;
         error?: string;
+        pass?: string;
+        challenge?: boolean;
       };
+      // Turnstile tokens are single-use: whatever happened, the next turn needs the pass or a new token.
+      if (!base.pass) setToken(null);
+      const pass = data.pass ?? base.pass;
+      if (data.challenge) {
+        base = { ...base, pass: undefined };
+        resetWidget();
+      } else if (pass !== base.pass) {
+        base = { ...base, pass };
+      }
       if (!res.ok || !data.reply) throw new Error(data.error || quoteCopy.error);
       if (data.submitted) track("quote_submitted", { segment: segment ?? null });
       setChat({
         messages: [...messages, { role: "assistant", content: data.reply }],
         quickReplies: data.quick_replies ?? [],
         quoteId: data.quoteId ?? base.quoteId,
+        pass,
       });
     } catch (err) {
       // Keep the visitor's message so they can retry it with one tap.
@@ -166,7 +235,7 @@ export function QuoteChat({ packageNames }: { packageNames: Record<string, strin
   };
 
   const restart = () => {
-    setChat(fresh);
+    setChat({ ...fresh, pass: chat.pass });
     setDraft("");
     setError(null);
   };
@@ -212,7 +281,7 @@ export function QuoteChat({ packageNames }: { packageNames: Record<string, strin
         </ol>
 
         <div className="sticky bottom-0 -mx-4 mt-6 bg-gradient-to-t from-bg via-bg to-bg/0 px-4 pt-6 pb-3 sm:-mx-6 sm:px-6">
-          {!pending && chat.quickReplies.length > 0 && (
+          {!pending && !gate && chat.quickReplies.length > 0 && (
             <div role="group" aria-label="Suggested answers" className="mb-3 flex flex-wrap gap-2">
               {chat.quickReplies.map((r) => (
                 <button
@@ -226,6 +295,9 @@ export function QuoteChat({ packageNames }: { packageNames: Record<string, strin
                 </button>
               ))}
             </div>
+          )}
+          {gate && !error && (
+            <p className="mb-3 text-sm text-title">{quoteCopy.emailGate}</p>
           )}
           {error && (
             <p role="alert" className="mb-3 text-sm text-danger">
@@ -241,7 +313,7 @@ export function QuoteChat({ packageNames }: { packageNames: Record<string, strin
               ref={inputRef}
               rows={1}
               value={draft}
-              maxLength={2000}
+              maxLength={MAX_MESSAGE_CHARS}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -249,7 +321,8 @@ export function QuoteChat({ packageNames }: { packageNames: Record<string, strin
                   void send(draft);
                 }
               }}
-              placeholder={quoteCopy.placeholder}
+              placeholder={gate ? quoteCopy.emailPlaceholder : quoteCopy.placeholder}
+              inputMode={gate ? "email" : undefined}
               className="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-[1.05rem] text-title outline-none placeholder:text-subtle [field-sizing:content]"
             />
             <input
@@ -264,12 +337,23 @@ export function QuoteChat({ packageNames }: { packageNames: Record<string, strin
             />
             <button
               type="submit"
-              disabled={pending || !draft.trim()}
+              disabled={pending || verifying || !draft.trim()}
               className="inline-flex min-h-11 items-center rounded-full bg-accent-solid px-5 font-mono text-[0.78rem] font-semibold uppercase tracking-[0.1em] text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-40"
             >
               {quoteCopy.send}
             </button>
           </form>
+          {TURNSTILE_SITE_KEY && (
+            <>
+              <Script
+                src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+                strategy="afterInteractive"
+                onReady={renderWidget}
+              />
+              <div ref={widgetRef} className="mt-3 flex justify-center empty:hidden" />
+              {verifying && <p className="mt-2 text-center text-xs text-subtle">{quoteCopy.verifying}</p>}
+            </>
+          )}
           <p className="mt-3 text-center text-xs leading-relaxed text-subtle">
             {chat.quoteId ? quoteCopy.submitted : quoteCopy.consent}{" "}
             <Link href="/privacy" className="underline underline-offset-2 hover:text-title">

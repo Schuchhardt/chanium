@@ -31,7 +31,7 @@ export const privacy: LegalDoc = {
     {
       heading: "Who processes it",
       body: [
-        "Supabase (database and file storage), Resend (email delivery), Anthropic (drafting your proposal from your answers), Netlify (hosting) and, if configured, Slack (internal notifications). Each processes data only to provide its service to us.",
+        "Supabase (database and file storage), Resend (email delivery), Anthropic (drafting your proposal from your answers), Netlify (hosting), Cloudflare Turnstile (checking that chat messages come from a person, not a bot) and, if configured, Slack (internal notifications). Each processes data only to provide its service to us.",
       ],
     },
     {
