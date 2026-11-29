@@ -45,7 +45,7 @@ export async function sendProposalEmail(opts: {
 }) {
   const first = opts.name.split(" ")[0];
   const price = `$${opts.priceUsd.toLocaleString("en-US")}`;
-  const cal = env.calUrl;
+  const booking = env.bookingUrl;
   await send({
     from: env.quoteFrom,
     to: opts.to,
@@ -56,7 +56,7 @@ export async function sendProposalEmail(opts: {
 <p style="margin:0 0 14px">Hi ${esc(first)},</p>
 <p style="margin:0 0 14px">Your proposal is attached. The short version: <strong>${esc(opts.packageName)}</strong>, fixed at <strong>${price}</strong>, delivered in <strong>${opts.timelineWeeks} weeks</strong>.</p>
 <p style="margin:0 0 20px">Next step is one call to lock the details — after it you get the delivery date in writing.</p>
-${cal ? `<p style="margin:0 0 24px">${button(cal, "Book your scoping call")}</p>` : `<p style="margin:0 0 24px">Reply to this email with a few times that work and we'll send an invite.</p>`}
+${booking ? `<p style="margin:0 0 24px">${button(booking, "Book your scoping call")}</p>` : `<p style="margin:0 0 24px">Reply to this email with a few times that work and we'll send an invite.</p>`}
 <p style="margin:0;padding-top:16px;border-top:1px solid #ddd5c4;font-size:14px;color:#565d56">${esc(site.guarantee.full)}</p>`),
   });
 }
@@ -71,7 +71,7 @@ export async function sendFallbackEmail(opts: { to: string; name: string }) {
     html: layout(`
 <p style="margin:0 0 14px">Hi ${esc(first)},</p>
 <p style="margin:0 0 14px">Thanks for your answers. We're preparing your proposal by hand and you'll have it within 24 hours.</p>
-${env.calUrl ? `<p style="margin:0 0 20px">Want to talk sooner? ${button(env.calUrl, "Book a call")}</p>` : ""}
+${env.bookingUrl ? `<p style="margin:0 0 20px">Want to talk sooner? ${button(env.bookingUrl, "Book a call")}</p>` : ""}
 <p style="margin:0;padding-top:16px;border-top:1px solid #ddd5c4;font-size:14px;color:#565d56">${esc(site.guarantee.full)}</p>`),
   });
 }

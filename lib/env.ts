@@ -7,7 +7,7 @@ export const env = {
   resendKey: process.env.RESEND_API_KEY,
   quoteFrom: process.env.QUOTE_FROM_EMAIL || "Chanium <hello@chanium.com>",
   internalEmail: process.env.INTERNAL_NOTIFY_EMAIL || "hello@chanium.com",
-  calUrl: process.env.CAL_BOOKING_URL,
+  bookingUrl: process.env.GOOGLE_CALENDAR_BOOKING_URL,
   slackWebhook: process.env.SLACK_WEBHOOK_URL,
   upstashUrl: process.env.UPSTASH_REDIS_REST_URL,
   upstashToken: process.env.UPSTASH_REDIS_REST_TOKEN,

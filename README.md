@@ -44,7 +44,7 @@ When the visitor confirms, the route validates the lead, inserts it into Supabas
 
 1. Claude (`claude-opus-5-5`, structured output) writes the proposal and an internal build brief from the answers, the transcript and the packages/pricing in `content/`.
 2. The proposal is rendered to PDF (`@react-pdf/renderer`) and uploaded to the private `chanium_proposals` bucket.
-3. Resend emails the prospect the PDF, the Cal.com link and the guarantee, from `QUOTE_FROM_EMAIL`, with replies going to `INTERNAL_NOTIFY_EMAIL`.
+3. Resend emails the prospect the PDF, the Google Calendar booking link and the guarantee, from `QUOTE_FROM_EMAIL`, with replies going to `INTERNAL_NOTIFY_EMAIL`.
 4. Resend emails `INTERNAL_NOTIFY_EMAIL` the internal brief, the proposal and the chat transcript, with a link to the row; Slack gets a summary if `SLACK_WEBHOOK_URL` is set.
 5. If anything in the AI half fails, the prospect gets a "within 24 hours" email and the row is flagged `needs_attention`.
 
